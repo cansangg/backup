@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>二手集市 · SecondHand Market</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛍️</text></svg>">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="aurora">
+  <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+</div>
+<div class="grid-overlay"></div>
+
+<div id="boot-screen">
+  <div class="boot-logo">🛍️</div>
+  <div class="boot-title">二手集市</div>
+  <div class="boot-bar"><i></i></div>
+  <div class="boot-sub">正在唤醒你的宝藏市集…</div>
+</div>
+
+<header id="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#/">
+      <span class="brand-mark">🛍️</span>
+      <span class="brand-text">二手集市<small>SecondHand</small></span>
+    </a>
+    <nav class="main-nav">
+      <a href="#/" data-nav="home">首页</a>
+      <a href="#/market" data-nav="market">逛市场</a>
+      <a href="#/auction" data-nav="auction">竞拍<em class="hot-dot"></em></a>
+      <a href="#/flash" data-nav="flash">秒杀</a>
+      <a href="#/leaderboard" data-nav="leaderboard">排行榜</a>
+    </nav>
+    <div class="search-box">
+      <span class="search-ico">🔍</span>
+      <input id="global-search" placeholder="搜索你想要的宝贝…" autocomplete="off">
+      <div id="search-suggest" class="suggest"></div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn primary" id="btn-publish" title="发布闲置">＋ 发布</button>
+      <button class="icon-btn" id="btn-flash-nav" title="秒杀">⚡</button>
+      <button class="icon-btn" id="btn-notif" title="通知">🔔<b class="badge" id="badge-notif">0</b></button>
+      <button class="icon-btn" id="btn-chat" title="消息">💬<b class="badge" id="badge-chat">0</b></button>
+      <button class="icon-btn" id="btn-cart" title="购物车">🛒<b class="badge" id="badge-cart">0</b></button>
+      <div id="user-area" class="user-area"></div>
+    </div>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<footer class="site-footer">
+  <div>
+    <b>🛍️ 二手集市</b> · 让闲置流动起来
+    <span class="sep">|</span> Flask + MySQL + Redis + Socket.IO
+    <span class="sep">|</span> <span id="online-count">0</span> 人在线
+  </div>
+  <div class="footer-links">
+    <a href="#/market">全部商品</a><a href="#/auction">竞拍</a>
+    <a href="#/flash">秒杀</a><a href="#/leaderboard">排行榜</a>
+  </div>
+</footer>
+
+<div id="modal-root"></div>
+<div id="toast-root"></div>
+<div id="confirm-root"></div>
+
+<script src="/static/vendor/socket.io.min.js"></script>
+<script src="/static/js/api.js"></script>
+<script src="/static/js/views.js"></script>
+<script src="/static/js/views2.js"></script>
+<script src="/static/js/admin.js"></script>
+<script src="/static/js/app.js"></script>
+<script>App.init();</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+Flask>=3.0
+Flask-Cors>=4.0
+Flask-SocketIO>=5.3
+PyMySQL>=1.1
+redis>=5.0
+bcrypt>=4.0
+PyJWT>=2.8
+simple-websocket>=1.0

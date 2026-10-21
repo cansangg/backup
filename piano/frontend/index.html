@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Grand Piano Studio · 企业级在线钢琴</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+<div id="app">
+  <!-- 顶部工具栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">🎹</div>
+      <div class="brand-text">
+        <h1>Grand Piano Studio</h1>
+        <span class="sub">Enterprise Online Piano · Web Audio Engine</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="group">
+        <label>音色</label>
+        <select id="timbre">
+          <option value="grand">三角钢琴</option>
+          <option value="bright">明亮钢琴</option>
+          <option value="electric">电钢琴</option>
+          <option value="music-box">八音盒</option>
+          <option value="organ">管风琴</option>
+          <option value="strings">弦乐铺底</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <label>力度 <span id="velVal">0.80</span></label>
+        <input type="range" id="velocity" min="0.1" max="1" step="0.01" value="0.8" />
+      </div>
+
+      <div class="group">
+        <label>音量 <span id="volVal">0.70</span></label>
+        <input type="range" id="volume" min="0" max="1" step="0.01" value="0.7" />
+      </div>
+
+      <div class="group">
+        <label>混响 <span id="revVal">0.35</span></label>
+        <input type="range" id="reverb" min="0" max="1" step="0.01" value="0.35" />
+      </div>
+
+      <div class="group">
+        <label>余音衰减 <span id="tailVal">4.00</span></label>
+        <input type="range" id="tail" min="0.1" max="4" step="0.05" value="4" />
+      </div>
+
+      <div class="group">
+        <label>八度 <span id="octVal">0</span></label>
+        <input type="range" id="octave" min="-2" max="2" step="1" value="0" />
+      </div>
+
+      <button class="btn" id="btnSustain" title="延音踏板 (空格)">延音</button>
+      <button class="btn" id="btnMetro" title="节拍器">节拍器</button>
+      <button class="btn" id="btnRecord" title="录制">● 录制</button>
+      <button class="btn" id="btnPlay" title="回放" disabled>▶ 回放</button>
+      <button class="btn primary" id="btnKeymap">⌨ 键位设置</button>
+      <button class="btn" id="btnSeq">🎼 序列编辑器</button>
+      <button class="btn" id="btnRoom">👥 房间</button>
+    </div>
+  </header>
+
+  <!-- 可视化区 -->
+  <section class="stage">
+    <canvas id="viz"></canvas>
+    <div class="stage-overlay">
+      <div class="now-playing">
+        <span class="np-label">正在演奏</span>
+        <span class="np-notes" id="npNotes">—</span>
+      </div>
+      <div class="stats">
+        <span id="statFps">60 FPS</span>
+        <span id="statVoices">0 voices</span>
+        <span id="statLatency">latency —</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 钢琴键盘 -->
+  <section class="keyboard-wrap">
+    <div class="kb-controls">
+      <button class="mini" id="kbLeft">◀ 低音区</button>
+      <button class="mini" id="kbCenter">中央 C</button>
+      <button class="mini" id="kbRight">高音区 ▶</button>
+      <span id="kbRange">A0 – C8 · 88键</span>
+      <label class="mini-toggle"><input type="checkbox" id="autoScroll" checked /> 跟随演奏</label>
+      <span class="hint">提示：点击琴键 / 使用键盘按键演奏，按住 Shift 可切换力度</span>
+    </div>
+    <div class="keyboard-scroll" id="keyboardScroll">
+      <div id="keyboard" class="keyboard"></div>
+    </div>
+  </section>
+
+  <!-- 底部状态栏 -->
+  <footer class="statusbar">
+    <span id="connStatus" class="dot offline">未连接</span>
+    <span id="roomInfo">房间：lobby</span>
+    <span id="userCount">在线：1</span>
+    <span class="spacer"></span>
+    <span id="engineInfo">AudioContext: —</span>
+  </footer>
+</div>
+
+<!-- 键位设置弹窗 -->
+<div class="modal" id="modalKeymap">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2>⌨ 键位设置</h2>
+      <button class="close" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="km-toolbar">
+        <input id="kmSearch" placeholder="搜索音符 (如 C4 / 60)" />
+        <button class="btn" id="kmReset">恢复默认</button>
+        <button class="btn" id="kmClear">清空</button>
+        <button class="btn" id="kmAuto">自动分配</button>
+      </div>
+      <div class="km-list" id="kmList"></div>
+      <div class="km-save">
+        <input id="kmName" placeholder="预设名称，如：我的键位" />
+        <button class="btn primary" id="kmSave">保存到服务器</button>
+        <select id="kmPresets"><option value="">— 加载预设 —</option></select>
+        <button class="btn" id="kmDelete">删除</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 序列编辑器弹窗 -->
+<div class="modal" id="modalSeq">
+  <div class="modal-box seq-box">
+    <div class="modal-head">
+      <h2>🎼 钢琴序列编辑器 <span class="seq-sub">可视化卷帘 · 保存到 MySQL</span></h2>
+      <button class="close" data-close>✕</button>
+    </div>
+    <div class="modal-body seq-body">
+      <!-- 工具条 -->
+      <div class="seq-toolbar">
+        <input id="seqName" placeholder="序列名称" />
+        <div class="seq-field"><label>BPM</label><input type="number" id="seqBpm" value="100" min="30" max="300" /></div>
+        <div class="seq-field"><label>音色</label>
+          <select id="seqTimbre">
+            <option value="grand">三角钢琴</option>
+            <option value="bright">明亮钢琴</option>
+            <option value="electric">电钢琴</option>
+            <option value="music-box">八音盒</option>
+            <option value="organ">管风琴</option>
+            <option value="strings">弦乐铺底</option>
+          </select>
+        </div>
+        <button class="btn primary" id="seqPlay">▶ 播放</button>
+        <button class="btn" id="seqStop" disabled>■ 停止</button>
+        <button class="btn" id="seqClear">🗑 清空</button>
+        <button class="btn" id="seqSave">💾 保存</button>
+        <button class="btn" id="seqNew">＋ 新建</button>
+      </div>
+
+      <!-- 时长 / 缩放控制 -->
+      <div class="seq-toolbar seq-toolbar2">
+        <span class="seq-lbl">时长</span>
+        <button class="mini" data-dur="60">1分钟</button>
+        <button class="mini" data-dur="180">3分钟</button>
+        <button class="mini" data-dur="300">5分钟</button>
+        <button class="mini" data-dur="600">10分钟</button>
+        <button class="mini" data-dur="1800">30分钟</button>
+        <span class="seq-lbl" style="margin-left:12px">缩放</span>
+        <button class="mini" id="seqZoomOut">－</button>
+        <span id="seqZoomVal" class="seq-zoom">60px/拍</span>
+        <button class="mini" id="seqZoomIn">＋</button>
+        <button class="mini" id="seqZoomFit">适应</button>
+        <span class="seq-lbl" style="margin-left:12px">总长</span>
+        <span id="seqLenInfo" class="seq-zoom">3:00</span>
+      </div>
+
+      <!-- 卷帘画布 -->
+      <div class="seq-canvas-wrap" id="seqCanvasWrap">
+        <canvas id="seqCanvas"></canvas>
+        <!-- ★ 纵向滚动条（查看所有音高）-->
+        <div class="seq-vscrollbar" id="seqVScrollbar" title="拖动查看不同音高">
+          <div class="seq-vscrollbar-thumb" id="seqVScrollThumb"></div>
+        </div>
+      </div>
+
+      <!-- ★ 独立横向滚动条（放在画布外，避免与音符编辑事件冲突）-->
+      <div class="seq-scrollbar" id="seqScrollbar" title="拖动查看不同时段">
+        <div class="seq-scrollbar-thumb" id="seqScrollThumb"></div>
+      </div>
+
+      <!-- 底部：已保存序列列表 -->
+      <div class="seq-library">
+        <div class="seq-lib-head">
+          <span>📚 已保存序列（MySQL）</span>
+          <input id="seqSearch" placeholder="搜索…" />
+          <button class="mini" id="seqRefresh">刷新</button>
+        </div>
+        <div class="seq-lib-list" id="seqLibList"></div>
+      </div>
+
+      <div class="seq-hint">
+        操作：<b>点击空白</b>添加音符 · <b>拖拽</b>移动 · <b>拖右边缘</b>改时长 · <b>右键</b>删除 · <b>Ctrl+滚轮</b>缩放
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 房间弹窗 -->
+<div class="modal" id="modalRoom">
+  <div class="modal-box small">
+    <div class="modal-head">
+      <h2>👥 在线房间</h2>
+      <button class="close" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="row">
+        <input id="roomName" placeholder="房间名" value="lobby" />
+        <input id="userName" placeholder="你的昵称" value="乐手" />
+        <button class="btn primary" id="roomJoin">加入</button>
+      </div>
+      <div class="users" id="roomUsers"></div>
+      <div class="chat" id="chatBox"></div>
+      <div class="row">
+        <input id="chatInput" placeholder="说点什么…" />
+        <button class="btn" id="chatSend">发送</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/vendor/socket.io.min.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/audio-engine.js"></script>
+<script src="/js/keymap.js"></script>
+<script src="/js/visualizer.js"></script>
+<script src="/js/sequence-editor.js"></script>
+<script src="/js/sequence-manager.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

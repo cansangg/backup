@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Node.js
+node_modules/
+dist/
+build/
+
+# Runtime / logs
+logs/
+*.log
+*.pid
+.server.pid
+
+# Build artifacts
+*.exe
